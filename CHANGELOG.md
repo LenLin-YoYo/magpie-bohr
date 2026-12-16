@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4（2026-12-16）
+
+- **macOS 桌面端自动读取兼容中文数据目录（issue #2，calonye 实锤）**：国内版桌面端 App 是 `/Applications/玻尔·科学空间.app`，其 Tauri app_data_dir 落在 `~/Library/Application Support/玻尔·科学空间`（App 显示名即数据目录名），而 0.2.0-0.2.3 只试 `com.bohrium.scix` 等英文 identifier → 桌面端登录按钮永远报「未找到数据」。修复=macOS 候选目录加中文目录名（`玻尔·科学空间`）+ 其它 identifier 形状；读取逻辑不变。海外版不受影响，浏览器登录不受影响。
+
 ## 0.2.3（2026-12-16）
 
 - **修复粘贴登录恒失败（社区 PR #4，LINKKDON）**：`type: "api"` 登录方式只声明了 `placeholder` 没声明 `prompts`——magpie 只把 prompts 里声明过的字段传进 `authorize(inputs)`，导致 inputs 恒为空、无论粘贴什么都报「没有找到 brmToken」。修复=声明 `prompts: [{type: "text", key: "key"}]`（authorize 逻辑不变），并补两个离线测试（prompts.key 必须声明、空 inputs/非 JWT 在联网前失败）。Docker 部署（桌面端读取/浏览器回流不可用）此前只有这条登录路，影响面大。感谢 LINKKDON 精准定位与修复。

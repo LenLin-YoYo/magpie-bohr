@@ -160,7 +160,7 @@ function makeBohr() {
                     type: "failed",
                     error:
                       found.reason === "not-installed"
-                        ? "未找到玻尔·科学空间桌面端数据（Windows: %LOCALAPPDATA%\\com.bohrium.scix；macOS: ~/Library/Application Support/com.bohrium.scix）。请安装并登录后重试，或改用「浏览器登录」方式"
+                        ? "未找到玻尔·科学空间桌面端数据（Windows: %LOCALAPPDATA%\\com.bohrium.scix；macOS: ~/Library/Application Support/ 下 com.bohrium.scix 或「玻尔·科学空间」目录）。请安装并登录后重试，或改用「浏览器登录」方式"
                         : found.reason === "expired"
                           ? "桌面端的 brmToken 已过期，请打开桌面端重新登录后重试"
                           : found.reason === "not-signed-in"

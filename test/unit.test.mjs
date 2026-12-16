@@ -321,3 +321,10 @@ test("translateSseStream [DONE] 后残留行不重复发 DONE", async () => {
   const text = await collectStream(_internal.translateSseStream(upstream))
   assert.equal((text.match(/data: \[DONE\]/g) || []).length, 1)
 })
+
+// ---- macOS 中文数据目录（issue #2 实锤：国内版 App 数据目录是中文名）----
+test("SCIX_DATA_DIRS 含 macOS 中文名候选（国内版桌面端）", async () => {
+  const { SCIX_DATA_DIRS } = await import("../lib/credentials.mjs")
+  assert.ok(SCIX_DATA_DIRS.some((d) => d.endsWith("玻尔·科学空间")), `应有中文名候选：${SCIX_DATA_DIRS.join(", ")}`)
+  assert.ok(SCIX_DATA_DIRS.some((d) => d.endsWith("com.bohrium.scix")))
+})
