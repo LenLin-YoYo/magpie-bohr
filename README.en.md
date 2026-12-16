@@ -23,12 +23,13 @@ brmToken is an RS256 JWT valid for 180 days (set on the `.bohrium.com` domain af
 Bohrium bills in **photons**, its own compute-credit unit (a monthly pool plus a bonus pool). magpie's usage page shows the remaining balance:
 
 - Data source: `platform-gateway.dp.tech/platform-gateway/v1/benefits/quota/info` (login-token auth)
-- As of 2026-12-15, model calls on the Sigma desktop channel do not deduct photons (public-beta behavior, subject to change); the plugin assumes nothing and passes 429 through untouched.
+- As of 2026-12-15, model calls on the Sigma channel were observed not to deduct photons (may change); the plugin assumes nothing and passes 429 through untouched.
 
 ## Protocol notes (from static analysis of the desktop client, live-verified)
 
 - Upstream endpoint: `POST https://www.bohrium.com/bohrapi/v1/sigma-search/api/v1/scix/llm/chat/completions?tag=shrimp-brain-v2`
-- Auth: `Authorization: Bearer <brmToken>` + `X-Bohrium-Platform: web` (an AccessKey gets 401 here; it only works on the separate `open.bohrium.com/openapi/v1/*` public channel)
+- Auth and execution context (live-verified 2026-12-16): `Authorization: Bearer <brmToken>` + `x-scix-runtime: scix_local` + `x-scix-execution: base64url(JSON)` + W3C `traceparent`. `x-scix-execution` is a client-generated unsigned envelope (`version:1`, `scenario:"local_agent"`, an account-stable `storeId`, fresh per-request `rootSessionId`/`sessionId`/`callId`/`rootRunId`/`runId`, `purpose:"agent"`, `question:""`); `callId` is an upstream idempotency key and must not be reused. Direct calls sending `X-Bohrium-Platform: web` are rejected with `400 invalid request: execution context is required` (issue #5); the native headers above resolve it.
+- An AccessKey gets 401 here; it only works on the separate `open.bohrium.com/openapi/v1/*` public channel.
 - Request/response: standard OpenAI chat completions; thinking lives in `reasoning_content` (the plugin also writes it to `reasoning` for magpie)
 - Streaming: SSE; upstream heartbeats are `: heartbeat` comment lines (the plugin skips them per SSE semantics, they never reach the message stream)
 - Errors: 401 `{"code":401,"error":{"message":"unauthenticated"}}`; 429 `{"allowed":false,"tier":"free","reason":"model_not_allowed",...}`

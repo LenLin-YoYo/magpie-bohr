@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import { FALLBACK_MODELS, catalogToProviderModels, jwtIdentity, SIGMA_CHAT_URL } from "../lib/catalog.mjs"
 import { parsePastedJwt, looksLikeJwt, resolveJwt } from "../lib/credentials.mjs"
 import { photonToUsage } from "../lib/quota.mjs"
-import { headersFor, toUpstreamBody, translateStreamLine, translateFullResponse, describeUpstreamError, DONE } from "../lib/upstream.mjs"
+import { headersFor, executionPayload, newTraceparent, toUpstreamBody, translateStreamLine, translateFullResponse, describeUpstreamError, DONE } from "../lib/upstream.mjs"
 
 // ---- 构造测试用 JWT（形状合法，签名随便）----
 function makeJwt(payload) {
@@ -50,6 +50,25 @@ test("kimi 系模型带图（实时目录实锤）", () => {
   const cat = catalogToProviderModels(FALLBACK_MODELS)
   assert.equal(cat["kimi-k3"].attachment, true)
   assert.equal(cat["kimi-k3.1-pro"].attachment, true)
+})
+
+test("qwen4-max 带图，且实时推理档位映射为 variants", () => {
+  const cat = catalogToProviderModels(FALLBACK_MODELS)
+  assert.equal(cat["qwen4-max"].attachment, true)
+  assert.deepEqual(cat["qwen4-max"].modalities.input, ["text", "image"])
+  for (const [id, m] of Object.entries(cat)) {
+    assert.equal(m.reasoning, true, `${id} 应启用推理`)
+    assert.deepEqual(Object.keys(m.variants), ["low", "high", "max"], `${id} 应暴露三档推理`)
+    assert.deepEqual(m.variants.high, { reasoningEffort: "high" })
+  }
+})
+
+test("用户自定义 variants 优先于内置档位", () => {
+  const cat = catalogToProviderModels(FALLBACK_MODELS, {
+    "dspro-high": { variants: { low: { reasoningEffort: "low" } } },
+  })
+  assert.deepEqual(Object.keys(cat["dspro-high"].variants), ["low"])
+  assert.deepEqual(Object.keys(cat["dsflash-high"].variants), ["low", "high", "max"])
 })
 
 test("mergeCatalog 用实时倍率/上下文/图片校准静态表", async () => {
@@ -227,13 +246,46 @@ test("photonToUsage 零额度给空窗口", () => {
 })
 
 // ---- upstream ----
-test("headersFor 带 JWT 与平台头，流式分 Accept", () => {
+test("headersFor 生成桌面端 Sigma 执行上下文头，且每次请求唯一", () => {
   const h1 = headersFor(goodJwt, { stream: true })
   assert.equal(h1.Authorization, `Bearer ${goodJwt}`)
-  assert.equal(h1["X-Bohrium-Platform"], "web")
+  assert.equal(h1["x-scix-runtime"], "scix_local")
+  assert.equal(h1["X-Bohrium-Platform"], undefined)
+  assert.equal(h1["User-Agent"], undefined)
   assert.equal(h1.Accept, "text/event-stream")
+  assert.match(h1.traceparent, /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/)
+  const p1 = JSON.parse(Buffer.from(h1["x-scix-execution"], "base64url").toString("utf8"))
+  assert.equal(p1.version, 1)
+  assert.equal(p1.scenario, "local_agent")
+  assert.equal(p1.purpose, "agent")
+  assert.equal(p1.question, "")
+  assert.equal(p1.visibility, "internal")
+  assert.equal(p1.rootSessionId, p1.sessionId)
+  assert.equal(p1.rootRunId, p1.runId)
+  assert.match(p1.storeId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+  assert.ok(Date.parse(p1.sessionCreatedAt) > 0)
+
   const h2 = headersFor(goodJwt, { stream: false })
   assert.equal(h2.Accept, "application/json")
+  const p2 = JSON.parse(Buffer.from(h2["x-scix-execution"], "base64url").toString("utf8"))
+  assert.equal(p2.storeId, p1.storeId, "同一账号 storeId 应稳定")
+  assert.notEqual(p2.callId, p1.callId, "callId 是幂等键，每次请求必须不同")
+  assert.notEqual(p2.sessionId, p1.sessionId)
+  assert.notEqual(p2.runId, p1.runId)
+  assert.notEqual(h2.traceparent, h1.traceparent)
+})
+
+test("executionPayload 使用注入的会话/运行标识并可解析", () => {
+  const fixed = "11111111-1111-4111-8111-111111111111"
+  const p = executionPayload(goodJwt, {
+    now: new Date("2026-12-16T10:00:00.000Z"),
+    sessionId: fixed,
+    runId: "22222222-2222-4222-8222-222222222222",
+  })
+  assert.equal(p.sessionId, fixed)
+  assert.equal(p.rootSessionId, fixed)
+  assert.equal(p.sessionCreatedAt, "2026-12-16T10:00:00.000Z")
+  assert.match(newTraceparent(), /^00-(?!0{32}-)[0-9a-f]{32}-(?!0{16}-)[0-9a-f]{16}-01$/)
 })
 
 test("toUpstreamBody 剥 magpie 私有字段", () => {
@@ -275,6 +327,15 @@ test("describeUpstreamError 归一化 401/429", () => {
   assert.ok(e429.includes("429"))
   const garbage = describeUpstreamError(500, "<html>oops")
   assert.ok(garbage.includes("500"))
+})
+
+test("describeUpstreamError 对普通 400 透传上游错误信息", () => {
+  const msg = describeUpstreamError(
+    400,
+    '{"error":{"message":"invalid request: bad parameter"}}',
+  )
+  assert.ok(msg.includes("上游 HTTP 400"))
+  assert.ok(msg.includes("bad parameter"))
 })
 
 // ---- SSE 流包装器（双 DONE 回归：registry 审查实锤）----

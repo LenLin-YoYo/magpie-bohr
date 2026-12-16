@@ -60,6 +60,7 @@ function translateSseStream(stream) {
         }
         const { done, value } = await reader.read()
         if (done) {
+          buf += dec.decode()
           if (buf.trim()) {
             const { out, done: isDone } = translateStreamLine(buf.replace(/\r$/, ""))
             if (isDone) sawDone = true
@@ -116,10 +117,14 @@ async function sigmaFetch(jwt, req, init) {
   try {
     obj = JSON.parse(text)
   } catch {
-    return new Response(text, { status: res.status, headers: res.headers })
+    const headers = new Headers(res.headers)
+    headers.delete("content-length")
+    headers.delete("content-encoding")
+    return new Response(text, { status: res.status, headers })
   }
   const headers = new Headers(res.headers)
   headers.delete("content-length")
+  headers.delete("content-encoding") // fetch 已解码 body
   return new Response(translateFullResponse(obj), { status: res.status, headers })
 }
 
@@ -133,7 +138,7 @@ function makeBohr() {
         npm: "@ai-sdk/openai-compatible",
         // 不给 api 兜底 URL：Sigma 的 /models 需要 tag 参数且要鉴权，宿主按 OpenAI
         // 兼容约定自动拉 <api>/models 必 401/400，会在 provider 页写 listError
-        // （"couldn't get its vendor's list"，GUI 显示报错）。真实请求全部在
+        // ("couldn't get its vendor's list"，GUI 显示报错）。真实请求全部在
         // loader.fetch 里定型（baseURL 由 loader 给），目录由 provider.models 钩子给。
         models: catalogToProviderModels(FALLBACK_MODELS),
       }
@@ -346,21 +351,26 @@ function makeBohr() {
       id: PROVIDER,
       async models(providerModels, { auth, signal } = {}) {
         // 目录 = 静态表（桌面端快照）⊕ 实时目录（Sigma models 端点的倍率/上下文/图片，
-        // 10 分钟缓存）。实时拉不到（未登录/网络/上游变化）就用静态表——恒带 fellBack
-        // 标记，magpie 会照常展示。
+        // 10 分钟缓存）。实时拉不到（未登录/网络/上游变化）就用静态表——只有这时才带
+        // fellBack 标记，magpie 会照常展示并提示目录不是实时值。
         const hostProvider = providerModels?.id === PROVIDER
         const defaults = hostProvider ? providerModels.models : providerModels
         const jwt = jwtOf(auth)
         let catalog = FALLBACK_MODELS
+        let fellBack = true
         if (jwt && !jwtIdentity(jwt)?.expired) {
           try {
             const live = await fetchModelCatalog(jwt, { signal })
-            if (live.ok) catalog = mergeCatalog(live.byId)
+            if (live.ok) {
+              catalog = mergeCatalog(live.byId)
+              fellBack = false
+            }
           } catch {
             // 静态表兜底
           }
         }
-        return { ...catalogToProviderModels(catalog, defaults), [Symbol.for("magpie.fellBack")]: true }
+        const models = catalogToProviderModels(catalog, defaults)
+        return fellBack ? { ...models, [Symbol.for("magpie.fellBack")]: true } : models
       },
     },
   }

@@ -2,7 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { BohrPlugin, _internal } from "../index.mjs"
-import { FALLBACK_MODELS } from "../lib/catalog.mjs"
+import { FALLBACK_MODELS, clearMultiplierCache } from "../lib/catalog.mjs"
 
 function enc(s) {
   return new TextEncoder().encode(s)
@@ -32,7 +32,7 @@ test("config 不覆盖已有 provider 配置", async () => {
   assert.equal(cfg2.provider.bohr.name, "Bohrium SciX")
 })
 
-test("provider.models 恒走内置表并带 fellBack 标记", async () => {
+test("provider.models 无可用实时目录时走内置表并带 fellBack 标记", async () => {
   const plugin = await BohrPlugin()
   const models = await plugin.provider.models({ id: "bohr", models: {} }, { auth: null })
   assert.ok(models[Symbol.for("magpie.fellBack")])
@@ -40,6 +40,54 @@ test("provider.models 恒走内置表并带 fellBack 标记", async () => {
   // 用户改过名的 base 配置会被保留
   const models2 = await plugin.provider.models({ id: "bohr", models: { "dspro-high": { name: "改名" } } }, {})
   assert.equal(models2["dspro-high"].name, "改名")
+})
+
+test("provider.models 实时目录成功时不带 fellBack，并采用实时推理档位", async () => {
+  const plugin = await BohrPlugin()
+  const jwt = "eyJ" + Buffer.from(JSON.stringify({ alg: "RS256" })).toString("base64url") + "." + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 999 })).toString("base64url") + "." + "A".repeat(64)
+  const oldFetch = globalThis.fetch
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        data: [
+          {
+            id: "qwen4-max",
+            context_window: 1_000_000,
+            max_output_tokens: 262_144,
+            input: ["text", "image"],
+            reasoning_efforts: ["low", "high"],
+            presentation: { visible: true, usageMultiplier: 1.26 },
+          },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    )
+  try {
+    clearMultiplierCache()
+    const models = await plugin.provider.models({ id: "bohr", models: {} }, { auth: { type: "api", key: jwt } })
+    assert.equal(models[Symbol.for("magpie.fellBack")], undefined)
+    assert.deepEqual(Object.keys(models["qwen4-max"].variants), ["low", "high"])
+    assert.equal(models["qwen4-max"].attachment, true)
+  } finally {
+    globalThis.fetch = oldFetch
+    clearMultiplierCache()
+  }
+})
+
+test("sigmaFetch 非流式响应移除 fetch 已解码的 content-encoding", async () => {
+  const oldFetch = globalThis.fetch
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), {
+      status: 200,
+      headers: { "content-type": "application/json", "content-encoding": "gzip" },
+    })
+  try {
+    const res = await _internal.sigmaFetch("jwt", { body: JSON.stringify({ model: "glm-5.4", messages: [] }) })
+    assert.equal(res.headers.get("content-encoding"), null)
+    assert.equal((await res.json()).choices[0].message.content, "ok")
+  } finally {
+    globalThis.fetch = oldFetch
+  }
 })
 
 test("jwtOf 从三种 auth 形状取 JWT", () => {
