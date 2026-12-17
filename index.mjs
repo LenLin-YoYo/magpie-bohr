@@ -4,7 +4,7 @@
 // → Sigma LLM 网关（云端）。Sigma 对外的 LLM 端点接受普通用户 JWT 鉴权，请求体就是
 // 标准 OpenAI chat completions（2026-12-15 真机复刻 200，dsflash-high/kimi-k3.1-pro 实测）：
 //   POST https://www.bohrium.com/bohrapi/v1/sigma-search/api/v1/scix/llm/chat/completions?tag=shrimp-brain-v2
-//   Authorization: Bearer <brmToken JWT>      ← 桌面端登录态（180 天 JWT），不是 AccessKey
+//   Authorization: Bearer <brmToken JWT>      ← 桌面端登录态（90 天 JWT，exp−orig_iat=90d），不是 AccessKey
 //   X-Bohrium-Platform: web
 // 模型 id 用桌面端目录的内部路由名（dspro-high / dsflash-high / glm-5.3f / kimi-k3 …）。
 // 计费单位是「光子」（Bohrium 自有等效计算单位）；2026-12-15 实测 sigma 通道调用未扣

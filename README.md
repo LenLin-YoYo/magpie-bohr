@@ -17,7 +17,7 @@
 
 > 为什么没有「点一下自动浏览器登录」：bohrium.com 登录成功后只给 `.bohrium.com` 种一个 **HttpOnly** cookie（页面 JS 读不到），没有 OAuth 回调或设备码可接；它的手机验证码登录入口还有腾讯滑块验证码。magpie 跑在无头 VPS 上时，浏览器和 VPS 不在一台机器，拿不到那个 cookie，只能登录后复制一次。
 
-brmToken 是 180 天有效的 RS256 JWT（登录后种在 `.bohrium.com` 域），过期后重新走一遍登录即可。
+brmToken 是 90 天有效的 RS256 JWT（实测 exp − orig_iat = 90 天整，登录后种在 `.bohrium.com` 域），过期后重新走一遍登录即可。
 
 ## 用量（光子）
 

@@ -146,3 +146,38 @@ test("真实网络路径：checkin 只发 GET /tasks 与 POST /tasks/claim", asy
   // claim body 带 publisher + taskKey
   // （上面只记了 URL；请求体契约由 unit.test.mjs 的真 claimTask fetch-stub 覆盖）
 })
+
+// 2026-12-17 实测：club.bohrium.com 每日任务接口临时下线时对任何 JWT（含伪造的）
+// 都返回 403 {"code":403,"error":{"msg":"「每日任务」临时下线，已暂停领取与光子发放。…"}}
+// —— 不是登录失效，不能报成「brmToken 无效或过期——请重新登录」。
+test("每日任务接口 403 下线：判 offline，checkin 报 inactive", async () => {
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({ code: 403, error: { msg: "「每日任务」临时下线，已暂停领取与光子发放。恢复时间将通过社区公告另行通知。" } }),
+      { status: 403, headers: { "content-type": "application/json" } },
+    )
+  try {
+    const r = await runDailyCheckin("jwt")
+    assert.equal(r.outcome, "inactive")
+    assert.ok(r.message.includes("下线"))
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+test("每日任务接口 401（真 jwt 被拒）仍报 brmToken 无效或过期", async () => {
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ code: 401, error: { msg: "unauthenticated" } }), {
+      status: 401,
+      headers: { "content-type": "application/json" },
+    })
+  try {
+    const r = await runDailyCheckin("jwt")
+    assert.equal(r.outcome, "failed")
+    assert.ok(r.message.includes("brmToken 无效或过期"))
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})

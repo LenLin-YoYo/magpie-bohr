@@ -1,6 +1,6 @@
 {
   "name": "magpie-bohr",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "description": "OpenCode provider plugin: Bohrium SciX (玻尔·科学空间) models for magpie — DeepSeek/GLM/Kimi/Qwen research models via the Sigma LLM gateway with browser-captured login JWT, photon balance reporting. 玻尔（常被误写为波尔）/ Bohrium / bohrium.com / SciMaster",
   "type": "module",
   "main": "./index.mjs",

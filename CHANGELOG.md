@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.12（2026-12-17）
+
+- **修「brmToken 无效或过期——请重新登录」误报**：`club.bohrium.com` 每日任务接口自 2026-12-17 起返回 403 `{"code":403,"error":{"msg":"「每日任务」临时下线，已暂停领取与光子发放。…"}}`（对任何 JWT、包括伪造的都一样）。旧 `listDailyTasks` 把所有 403 都当成 jwt-rejected → checkin 报「brmToken 无效或过期——请重新登录」，让用户以为昨天登录的 token 失效（实测旧 token 调 `/account/user/integral` 仍 200）。现在先读响应体：403 且文案含「下线/暂停领取」→ `reason:"offline"` → checkin `outcome:"inactive"`（不算失败、不提示重登）；真 401 才报 brmToken 无效。补 2 个测试（offline 403 → inactive；401 → failed）。
+- 文档有效期更正：brmToken 实测 exp−orig_iat = 90 天（原 README 写 180 天有误），过期才需重登。
+
 ## 0.2.11（2026-12-17）
 
 - **修「粘贴 brmToken / Cookie」粘完整串 Cookie 后没反应/报 enter the key**：api 登录方式没设 `keyless: true`，magpie 在前面的 prompt（粘贴框）答完后还会再弹一个空白的「key」输入框（`keyAsked` 只认 `type:"password"` 的 prompt）；用户直接点 Sign in 就会得到 `enter the key`，看起来像是整串 Cookie 没被解析。现在标注 `keyless: true`，粘完一次直接走 `authorize(inputs)` → 解析 `brmToken` → 验活 → 登录完成。

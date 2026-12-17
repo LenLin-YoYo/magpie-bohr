@@ -17,7 +17,7 @@ The Bohrium desktop app (SciMaster research assistant) calls its models through 
 
 > Why there is no one-click browser sign-in: after signing in, bohrium.com only sets an **HttpOnly** cookie on `.bohrium.com` (page JS cannot read it) and offers no OAuth redirect or device code; its SMS-code login also sits behind a Tencent captcha. With magpie on a headless VPS the browser and the server are different machines, so the cookie has to be copied once.
 
-brmToken is an RS256 JWT valid for 180 days (set on the `.bohrium.com` domain after sign-in). When it expires, sign in again.
+brmToken is an RS256 JWT valid for 90 days (measured: exp − orig_iat = exactly 90 days; set on the `.bohrium.com` domain after sign-in). When it expires, sign in again.
 
 ## Usage (photons)
 
