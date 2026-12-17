@@ -204,6 +204,10 @@ function makeBohr() {
           type: "api",
           label: "粘贴 brmToken / Cookie（浏览器登录后复制）",
           placeholder: "brmToken=eyJ…（或整行 Cookie 头）",
+          // keyless：凭证由下面的 prompts 回答拿（authorize(inputs) 里的 inputs.key），
+          // 不要 magpie 再要一个「key」输入框。不写 keyless 时，UI 问完 prompts 之后
+          // 还会再弹一个空的 key 框，直接点 Sign in 会报 "enter the key"。
+          keyless: true,
           // magpie 只会把 prompts 里声明过的字段放进 inputs。没有 prompts 时 authorize 收到的是空对象，
           // 粘贴登录必然报「没有找到 brmToken」（与粘贴的内容无关）。
           prompts: [

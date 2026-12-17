@@ -163,6 +163,7 @@ test("粘贴登录方式声明 prompts.key（宿主只把声明过的字段放�
   const paste = plugin.auth.methods.find((m) => m.type === "api")
   assert.ok(Array.isArray(paste.prompts), "api 登录方式必须声明 prompts，否则 authorize 收到空 inputs")
   assert.ok(paste.prompts.some((p) => p.key === "key" && p.type === "text"))
+  assert.equal(paste.keyless, true, "keyless：prompts 回答完就登录，不要 host 再弹空 key 框（会报 enter the key）")
 })
 
 test("粘贴登录：空 inputs / 非 JWT 都在联网前失败", async () => {

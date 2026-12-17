@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11（2026-12-17）
+
+- **修「粘贴 brmToken / Cookie」粘完整串 Cookie 后没反应/报 enter the key**：api 登录方式没设 `keyless: true`，magpie 在前面的 prompt（粘贴框）答完后还会再弹一个空白的「key」输入框（`keyAsked` 只认 `type:"password"` 的 prompt）；用户直接点 Sign in 就会得到 `enter the key`，看起来像是整串 Cookie 没被解析。现在标注 `keyless: true`，粘完一次直接走 `authorize(inputs)` → 解析 `brmToken` → 验活 → 登录完成。
+- 解析本身的测试：把用户真实粘的 3424 字符整串 Cookie（含 `brmToken=…; sso-brmToken=…`）喂 `parsePastedJwt`，能正确抠出 JWT。
+
 ## 0.2.10（2026-12-17）
 
 - **删掉与「粘贴 brmToken / Cookie」重复的「浏览器登录」oauth 方法**：0.2.6–0.2.9 把「浏览器登录」改成了弹框粘贴 Cookie，和原有的粘贴方法功能完全一样（用户指正「搞得有点多余」）。现在只留两种登录方式：**玻尔桌面端（本机自动读取）** 和 **粘贴 brmToken / Cookie（浏览器登录 bohrium.com 后 F12 复制 Cookie 行）**。
