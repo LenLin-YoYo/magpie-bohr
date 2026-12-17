@@ -59,6 +59,7 @@ test("浏览器登录 code 模式：authorize 返回 method=code + bohrium.com �
   const r = await browser.authorize({})
   assert.equal(r.method, "code")
   assert.equal(r.url, "https://www.bohrium.com/")
+  assert.equal(r.opened, true, "opened:true 让 magpie 不尝试 window.open（远程 web 会被弹窗拦截）")
   assert.equal(typeof r.callback, "function")
 })
 

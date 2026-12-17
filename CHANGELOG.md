@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9（2026-12-17）
+
+- **浏览器登录不再依赖 magpie 自动开标签页**：magpie web 的自动打开是两次接口往返后 `window.open`，浏览器常按弹窗拦截 → 界面换成「你的浏览器阻止了登录页的打开…点『重新打开』」，而「重新打开」在无头 VPS 上必然没反应。现在 authorize 返回 `opened: true`（告知 magpie 不用打开页面），对话框固定显示说明 + 链接（带复制按钮）+ 输入框；说明写成三步：① 复制链接到新标签页打开并登录 ② F12 复制 Cookie 行 ③ 粘到输入框点「完成登录」。
+
 ## 0.2.8（2026-12-17）
 
 - **修「整行 `Cookie:` 粘贴解析不了」**：DevTools Request Headers 里整行复制出来的 `Cookie: brmToken=…` 带 `Cookie: ` 前缀，旧 `parsePastedJwt` 把 `Cookie: brmToken` 当 cookie 名 → 当 Cookie 里没有 `sso-brmToken` 时直接判「没有找到 brmToken」。现在会去掉 `Cookie:` 前缀/引号，并支持 `brmToken: <jwt>` 写法。

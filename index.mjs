@@ -33,9 +33,9 @@ const DESKTOP_GUIDE =
   "未安装桌面端？请先到 bohrium.com 下载安装并登录，或改用「浏览器登录」方式。"
 
 const BROWSER_GUIDE =
-  "请在新标签页打开 https://www.bohrium.com/ 并登录（新标签页没自动弹出的话，手动开一个标签页访问；不要点「重新打开 / Open again」——远程 web 模式下它是让服务器开浏览器，无头服务器上不会有反应）。" +
-  "登录后按 F12 → Network（网络）→ 点任意一个对 bohrium.com 的请求 → Request Headers 里复制 Cookie: 那一行（整行或只复制值都行），粘贴到下面的输入框，点 Finish sign-in。" +
-  "也可以直接粘贴 brmToken（eyJ 开头的 JWT）。"
+  "① 点下面链接旁的复制按钮，在新标签页地址栏粘贴打开（或手动输入 https://www.bohrium.com/）并登录——浏览器会拦截自动弹标签页，所以这里不会自动打开；不要点「重新打开 / Open again」（远程 web 模式下它调服务器端，不会有反应）。" +
+  "② 登录后按 F12 → Network（网络）→ 点任意一个对 bohrium.com 的请求 → Request Headers 里复制 Cookie: 那一行（整行或只复制值都行）。" +
+  "③ 粘贴到下面的输入框，点「完成登录 / Finish sign-in」。也可以直接粘贴 brmToken（eyJ 开头的 JWT）。"
 
 const PASTE_GUIDE =
   "粘贴 brmToken JWT（eyJ 开头），或浏览器 DevTools 里复制的整行 Cookie 请求头。\n" +
@@ -212,6 +212,12 @@ function makeBohr() {
           // 输入框——用户登录后 F12 复制 Cookie 行（或 brmToken）粘贴进去，magpie
           // 把粘贴内容作为 code 传进 callback(code)。不起本地 127.0.0.1 服务，
           // 所以 magpie 跑在无头 VPS / Docker、用户远程打开面板时也能完成登录。
+          //
+          // opened: true 告诉 magpie「页面不用你打开」：magpie web 的自动开标签页是
+          // 两次接口往返之后才 window.open，浏览器常把它当弹窗拦截，界面就会换成
+          // 「你的浏览器阻止了登录页的打开…请点『重新打开』」——而「重新打开」调的是
+          // 服务端 /api/open，无头 VPS 上必然没反应。不如不依赖弹窗：界面固定显示
+          // 下面的说明 + 链接（带复制按钮）+ 输入框，用户手动新开标签页即可。
           type: "oauth",
           label: "浏览器登录 bohrium.com（无桌面端时用）",
           async authorize() {
@@ -219,6 +225,7 @@ function makeBohr() {
               url: LOGIN_PAGE_URL,
               instructions: BROWSER_GUIDE,
               method: "code",
+              opened: true,
               async callback(code, { signal: cbSignal } = {}) {
                 return await loginWithPastedCookie(code, { signal: cbSignal })
               },
