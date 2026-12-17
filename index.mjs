@@ -33,7 +33,8 @@ const DESKTOP_GUIDE =
   "未安装桌面端？请先到 bohrium.com 下载安装并登录，或改用「浏览器登录」方式。"
 
 const BROWSER_GUIDE =
-  "已打开 bohrium.com：登录后按 F12 → Network（网络）→ 点任意一个对 bohrium.com 的请求 → Request Headers 里复制 Cookie: 那一行，粘贴到下面的输入框提交。" +
+  "请在新标签页打开 https://www.bohrium.com/ 并登录（上方链接可复制；浏览器若拦截了弹窗，请手动新开一个标签页访问）。" +
+  "登录后按 F12 → Network（网络）→ 点任意一个对 bohrium.com 的请求 → Request Headers 里复制 Cookie: 那一行，粘贴到下面的 Code 输入框，点 Finish sign-in。" +
   "也可以直接粘贴 brmToken（eyJ 开头的 JWT）。"
 
 const PASTE_GUIDE =

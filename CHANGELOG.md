@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7（2026-12-17）
+
+- **浏览器登录提示文案不再假定 magpie 已打开页面**：magpie web 的 `window.open` 在两次接口往返后可能被浏览器弹窗拦截（且「Open again」在远程/web 模式下走的是服务端 `/api/open`，无头 VPS 上会静默无反应）。说明改为「请在新标签页打开 bohrium.com 并登录（上方链接可复制；若弹窗被拦截请手动新开标签页）」，并标注把 Cookie 粘到 Code 输入框后点 Finish sign-in。
+
 ## 0.2.6（2026-12-17）
 
 - **修复「浏览器登录」在远程/无头 magpie 上打不开**：旧版 authorize 在跑 magpie 的机器上起 `127.0.0.1:<随机端口>` 说明页，而 magpie 跑在无头 VPS / Docker、用户用浏览器打开面板时，用户浏览器访问的 127.0.0.1 是用户自己的电脑 → 页面永远打不开（表现为点「浏览器登录」没反应/无法完成）。修复=改用 magpie oauth 的 `method: "code"`：`authorize` 只返回 `url: https://www.bohrium.com/` + 说明，magpie 在对话框里给出输入框；用户登录后 F12 复制 Cookie 行（或 brmToken）粘贴进去，magpie 把粘贴内容作为 `code` 传进 `callback(code)`，`loginWithPastedCookie()` 解析 brmToken → 校验过期 → `verifyJwt` 验活性 → 返回 success。不再起本地 HTTP 服务，本机 / 远程 / Docker 全都能用。
