@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6（2026-12-17）
+
+- **修复「浏览器登录」在远程/无头 magpie 上打不开**：旧版 authorize 在跑 magpie 的机器上起 `127.0.0.1:<随机端口>` 说明页，而 magpie 跑在无头 VPS / Docker、用户用浏览器打开面板时，用户浏览器访问的 127.0.0.1 是用户自己的电脑 → 页面永远打不开（表现为点「浏览器登录」没反应/无法完成）。修复=改用 magpie oauth 的 `method: "code"`：`authorize` 只返回 `url: https://www.bohrium.com/` + 说明，magpie 在对话框里给出输入框；用户登录后 F12 复制 Cookie 行（或 brmToken）粘贴进去，magpie 把粘贴内容作为 `code` 传进 `callback(code)`，`loginWithPastedCookie()` 解析 brmToken → 校验过期 → `verifyJwt` 验活性 → 返回 success。不再起本地 HTTP 服务，本机 / 远程 / Docker 全都能用。
+- 保留 `browserLoginFlow()`（本地说明页）与原有测试，新增 4 个 code 模式测试（authorize 返回 method=code、非 JWT 失败、过期失败、坏签名上游 401 失败）。
+
 ## 0.2.5（2026-12-16）
 
 - **解除 execution context 400 阻断**：按桌面端 Sigma 协议为每次 chat 请求生成 `x-scix-execution`（base64url 的无签名 JSON 信封：`scenario:"local_agent"`、按账号稳定 `storeId`、每次唯一 `callId`/`runId`/`sessionId`、`purpose:"agent"`，`callId` 为上游幂等键不得复用），并携带 `x-scix-runtime: scix_local` 与 W3C `traceparent`；不再发送 `X-Bohrium-Platform: web` 占位头与自定义 UA。2026-12-16 用真实登录态真机验证：`dsflash-high` 非流式返回 HTTP 200 / `pong`。

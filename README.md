@@ -13,7 +13,7 @@
 | 方式 | 适用 | 说明 |
 |---|---|---|
 | **玻尔桌面端（推荐）** | 本机装有玻尔·科学空间（Windows / macOS）且已登录 | 自动从桌面端本地凭据读取 brmToken，零操作 |
-| **浏览器登录** | 无桌面端 | 插件起本地说明页 → 你登录 bohrium.com → 按页面指引从 DevTools 复制 Cookie 行粘贴提交 → 回流完成 |
+| **浏览器登录** | 无桌面端 / 远程 magpie | magpie 打开 bohrium.com → 登录后 F12 复制 Cookie 行（或 brmToken）粘贴进 magpie 的输入框 → 提交完成（不依赖本机 127.0.0.1，无头 VPS / Docker 也能用） |
 | **粘贴 brmToken** | 兜底 | 直接粘贴 JWT 或整行 Cookie 请求头 |
 
 brmToken 是 180 天有效的 RS256 JWT（登录后种在 `.bohrium.com` 域），过期后重新走一遍登录即可。

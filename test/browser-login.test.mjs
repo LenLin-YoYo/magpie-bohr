@@ -2,7 +2,7 @@
 // 失败语义 = 页面报错 + flow 保持等待（用户可重试），成功/超时/中止才 settle。
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { browserLoginFlow } from "../lib/browser-login.mjs"
+import { browserLoginFlow, loginWithPastedCookie } from "../lib/browser-login.mjs"
 
 function makeJwt(payload) {
   const b64u = (o) => Buffer.from(JSON.stringify(o)).toString("base64url")
@@ -48,3 +48,36 @@ test("browserLoginFlow 提交过期 JWT 即时页面报错（不打真网）", a
   assert.ok(j.error.includes("已过期"))
   await done // 超时收尾
 }, { timeout: 8000 })
+
+// ---- code 模式（「浏览器登录」默认走这条；不起本地 127.0.0.1 服务，远程/无头也能用）----
+
+test("浏览器登录 code 模式：authorize 返回 method=code + bohrium.com 地址", async () => {
+  const mod = await import("../index.mjs")
+  const plugin = await mod.BohrPlugin()
+  const browser = plugin.auth.methods.find((m) => m.type === "oauth" && /浏览器登录/.test(m.label))
+  assert.ok(browser, "应有「浏览器登录」oauth 方式")
+  const r = await browser.authorize({})
+  assert.equal(r.method, "code")
+  assert.equal(r.url, "https://www.bohrium.com/")
+  assert.equal(typeof r.callback, "function")
+})
+
+test("loginWithPastedCookie：非 JWT 内容直接失败（不打网）", async () => {
+  const r = await loginWithPastedCookie("hello world")
+  assert.equal(r.type, "failed")
+  assert.ok(r.error.includes("brmToken"))
+})
+
+test("loginWithPastedCookie：过期 JWT 直接失败（不打网）", async () => {
+  const expired = makeJwt({ exp: Math.floor(Date.now() / 1000) - 3600, identity: { userId: 1 } })
+  const r = await loginWithPastedCookie(`brmToken=${expired}`)
+  assert.equal(r.type, "failed")
+  assert.ok(r.error.includes("已过期"))
+})
+
+test("loginWithPastedCookie：形状合法但签名无效 → 上游 401 → failed", async () => {
+  const fakeJwt = makeJwt({ exp: Math.floor(Date.now() / 1000) + 999, identity: { userId: 1, env: "prod" } })
+  const r = await loginWithPastedCookie(`acw_tc=xx; brmToken=${fakeJwt}`)
+  assert.equal(r.type, "failed")
+  assert.ok(r.error.includes("校验失败"))
+}, { timeout: 10_000 })

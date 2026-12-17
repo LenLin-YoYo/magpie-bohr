@@ -12,7 +12,8 @@
 //
 // 登录方式三种（auth.methods 多按钮）：
 //   1. 桌面端自动读取 —— 本机装了玻尔·科学空间且已登录，直接从本地凭据抠 JWT（零操作）
-//   2. 浏览器登录回流 —— 起本地说明页引导用户登录 bohrium.com 后回贴 Cookie（无桌面端时）
+//   2. 浏览器登录 —— 打开 bohrium.com，登录后把 Cookie 行 / brmToken 粘贴回 magpie
+//      的输入框（method:"code"；不依赖本机 127.0.0.1，远程/无头 magpie 也能用）
 //   3. 粘贴 JWT —— 直接粘 brmToken / 整行 Cookie 头（兜底）
 //
 // magpie 契约：入口文件的每个导出函数都会被当成插件调用，辅助函数全部放 lib/
@@ -22,7 +23,7 @@ import { resolveJwt, parsePastedJwt, readDesktopJwt, looksLikeJwt } from "./lib/
 import { FALLBACK_MODELS, catalogToProviderModels, fetchModelCatalog, mergeCatalog, jwtIdentity } from "./lib/catalog.mjs"
 import { headersFor, upstreamUrl, toUpstreamBody, translateStreamLine, translateFullResponse, describeUpstreamError, DONE } from "./lib/upstream.mjs"
 import { fetchPhotonBalance, photonToUsage } from "./lib/quota.mjs"
-import { browserLoginFlow, verifyJwt, LOGIN_PAGE_URL } from "./lib/browser-login.mjs"
+import { loginWithPastedCookie, verifyJwt, LOGIN_PAGE_URL } from "./lib/browser-login.mjs"
 import { runDailyCheckin, DAILY_PAGE_URL } from "./lib/daily-task.mjs"
 
 const PROVIDER = "bohr"
@@ -32,7 +33,8 @@ const DESKTOP_GUIDE =
   "未安装桌面端？请先到 bohrium.com 下载安装并登录，或改用「浏览器登录」方式。"
 
 const BROWSER_GUIDE =
-  "正在打开本地说明页（127.0.0.1 临时端口）。请按页面指引：登录 bohrium.com → F12 复制 Cookie 请求头 → 回说明页粘贴提交。"
+  "已打开 bohrium.com：登录后按 F12 → Network（网络）→ 点任意一个对 bohrium.com 的请求 → Request Headers 里复制 Cookie: 那一行，粘贴到下面的输入框提交。" +
+  "也可以直接粘贴 brmToken（eyJ 开头的 JWT）。"
 
 const PASTE_GUIDE =
   "粘贴 brmToken JWT（eyJ 开头），或浏览器 DevTools 里复制的整行 Cookie 请求头。\n" +
@@ -205,41 +207,19 @@ function makeBohr() {
           },
         },
         {
-          // 浏览器登录回流：authorize 起本地说明页（两段式：先拿 url，callback 等 done）。
+          // 浏览器登录（code 模式）：magpie 打开 bohrium.com，并在对话框里给出一个
+          // 输入框——用户登录后 F12 复制 Cookie 行（或 brmToken）粘贴进去，magpie
+          // 把粘贴内容作为 code 传进 callback(code)。不起本地 127.0.0.1 服务，
+          // 所以 magpie 跑在无头 VPS / Docker、用户远程打开面板时也能完成登录。
           type: "oauth",
           label: "浏览器登录 bohrium.com（无桌面端时用）",
-          async authorize(_inputs, { signal } = {}) {
-            let flow
-            try {
-              flow = await browserLoginFlow({ signal })
-            } catch (err) {
-              // listen 失败等启动期错误：rejectFlow 直接抛出
-              return {
-                type: "failed",
-                error: `本地回调页启动失败（${err?.reason ?? err?.message ?? err}），请改用「粘贴 brmToken」方式`,
-              }
-            }
+          async authorize() {
             return {
-              url: flow.url,
+              url: LOGIN_PAGE_URL,
               instructions: BROWSER_GUIDE,
-              method: "manual",
-              async callback() {
-                const result = await flow.done
-                if (!result.ok) {
-                  const msg = {
-                    timeout: "等待超时——请在 5 分钟内完成登录与提交",
-                    aborted: "登录已取消",
-                  }[result.reason] ?? `登录回流失败：${result.reason}`
-                  return { type: "failed", error: msg }
-                }
-                const id = jwtIdentity(result.jwt)
-                return {
-                  type: "success",
-                  refresh: result.jwt,
-                  access: result.jwt,
-                  expires: 0,
-                  accountId: result.accountId || (id?.userId ? `bohr-${id.userId}` : undefined),
-                }
+              method: "code",
+              async callback(code, { signal: cbSignal } = {}) {
+                return await loginWithPastedCookie(code, { signal: cbSignal })
               },
             }
           },
