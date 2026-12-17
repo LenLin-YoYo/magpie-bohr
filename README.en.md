@@ -13,8 +13,9 @@ The Bohrium desktop app (SciMaster research assistant) calls its models through 
 | Method | When | How |
 |---|---|---|
 | **Bohrium desktop app (recommended)** | This machine has the Bohrium SciX desktop app (Windows / macOS) and it is signed in | The plugin reads the brmToken from the app's local credentials — zero steps |
-| **Browser sign-in** | No desktop app / remote magpie | magpie opens bohrium.com → after signing in, copy the Cookie request header (or the brmToken) from DevTools and paste it into magpie's input box → done (no local 127.0.0.1 server, works on headless VPS / Docker) |
-| **Paste brmToken** | Fallback | Paste the JWT, or the whole Cookie request header line |
+| **Paste brmToken / Cookie** | No desktop app / remote magpie | Sign in at bohrium.com in your own browser → F12 → Network → any request → Request Headers → copy the whole `Cookie:` line (or just the `brmToken` value) → paste it into magpie's box |
+
+> Why there is no one-click browser sign-in: after signing in, bohrium.com only sets an **HttpOnly** cookie on `.bohrium.com` (page JS cannot read it) and offers no OAuth redirect or device code; its SMS-code login also sits behind a Tencent captcha. With magpie on a headless VPS the browser and the server are different machines, so the cookie has to be copied once.
 
 brmToken is an RS256 JWT valid for 180 days (set on the `.bohrium.com` domain after sign-in). When it expires, sign in again.
 

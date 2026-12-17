@@ -14,11 +14,11 @@ test("BohrPlugin 返回 hooks：config/auth/provider", async () => {
   assert.ok(plugin.auth)
   assert.ok(plugin.provider)
   assert.equal(plugin.auth.provider, "bohr")
-  // 三种登录方式
-  assert.equal(plugin.auth.methods.length, 3)
+  // 两种登录方式（桌面端自动读取 + 粘贴 brmToken/Cookie；浏览器登录后也是粘贴 Cookie，
+  // 不再单独做一个同名 oauth 方法）
+  assert.equal(plugin.auth.methods.length, 2)
   const labels = plugin.auth.methods.map((m) => m.label).join("|")
   assert.ok(labels.includes("桌面端"))
-  assert.ok(labels.includes("浏览器"))
   assert.ok(labels.includes("粘贴"))
 })
 

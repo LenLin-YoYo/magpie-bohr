@@ -10,11 +10,10 @@
 // 计费单位是「光子」（Bohrium 自有等效计算单位）；2026-12-15 实测 sigma 通道调用未扣
 // 光子（直连无执行上下文），光子余额走 platform-gateway quota/info 查询（lib/quota.mjs）。
 //
-// 登录方式三种（auth.methods 多按钮）：
+// 登录方式两种（auth.methods 多按钮）：
 //   1. 桌面端自动读取 —— 本机装了玻尔·科学空间且已登录，直接从本地凭据抠 JWT（零操作）
-//   2. 浏览器登录 —— 打开 bohrium.com，登录后把 Cookie 行 / brmToken 粘贴回 magpie
-//      的输入框（method:"code"；不依赖本机 127.0.0.1，远程/无头 magpie 也能用）
-//   3. 粘贴 JWT —— 直接粘 brmToken / 整行 Cookie 头（兜底）
+//   2. 粘贴 brmToken / Cookie —— 浏览器登录 bohrium.com 后 F12 复制 Cookie 行
+//      （bohrium 登录只种 HttpOnly cookie、没有 OAuth 回调，无头 VPS 上只能粘贴一次）
 //
 // magpie 契约：入口文件的每个导出函数都会被当成插件调用，辅助函数全部放 lib/
 //   BohrPlugin() → 供应商 `bohr`
@@ -23,23 +22,17 @@ import { resolveJwt, parsePastedJwt, readDesktopJwt, looksLikeJwt } from "./lib/
 import { FALLBACK_MODELS, catalogToProviderModels, fetchModelCatalog, mergeCatalog, jwtIdentity } from "./lib/catalog.mjs"
 import { headersFor, upstreamUrl, toUpstreamBody, translateStreamLine, translateFullResponse, describeUpstreamError, DONE } from "./lib/upstream.mjs"
 import { fetchPhotonBalance, photonToUsage } from "./lib/quota.mjs"
-import { loginWithPastedCookie, verifyJwt, LOGIN_PAGE_URL } from "./lib/browser-login.mjs"
+import { verifyJwt } from "./lib/browser-login.mjs"
 import { runDailyCheckin, DAILY_PAGE_URL } from "./lib/daily-task.mjs"
 
 const PROVIDER = "bohr"
 
 const DESKTOP_GUIDE =
   "将自动读取本机「玻尔·科学空间」桌面端（Windows / macOS）的登录态。" +
-  "未安装桌面端？请先到 bohrium.com 下载安装并登录，或改用「浏览器登录」方式。"
-
-const BROWSER_GUIDE =
-  "① 点下面链接旁的复制按钮，在新标签页地址栏粘贴打开（或手动输入 https://www.bohrium.com/）并登录——浏览器会拦截自动弹标签页，所以这里不会自动打开；不要点「重新打开 / Open again」（远程 web 模式下它调服务器端，不会有反应）。" +
-  "② 登录后按 F12 → Network（网络）→ 点任意一个对 bohrium.com 的请求 → Request Headers 里复制 Cookie: 那一行（整行或只复制值都行）。" +
-  "③ 粘贴到下面的输入框，点「完成登录 / Finish sign-in」。也可以直接粘贴 brmToken（eyJ 开头的 JWT）。"
+  "未安装桌面端？请先到 bohrium.com 下载安装并登录，或改用「粘贴 brmToken / Cookie」方式（浏览器登录 bohrium.com 后按提示复制 Cookie）。"
 
 const PASTE_GUIDE =
-  "粘贴 brmToken JWT（eyJ 开头），或浏览器 DevTools 里复制的整行 Cookie 请求头。\n" +
-  "获取方法：登录 bohrium.com → F12 → Network → 任意请求 → Request Headers → Cookie 行。"
+  "登录 bohrium.com 后，按 F12 → Network（网络）→ 点任意一个对 bohrium.com 的请求 → Request Headers 里复制 Cookie: 那一行（整行或只复制 brmToken 值都行），粘贴到这里。"
 
 // SSE 流翻译管道：Sigma 的标准 OpenAI chunk 流逐行改写（reasoning_content 双写）。
 // 上游发的 [DONE] 原样透传；只有上游没发 [DONE] 就断流时才补发一个（防双 DONE）。
@@ -168,7 +161,7 @@ function makeBohr() {
                     type: "failed",
                     error:
                       found.reason === "not-installed"
-                        ? "未找到玻尔·科学空间桌面端数据（Windows: %LOCALAPPDATA%\\com.bohrium.scix；macOS: ~/Library/Application Support/ 下 com.bohrium.scix 或「玻尔·科学空间」目录）。请安装并登录后重试，或改用「浏览器登录」方式"
+                        ? "未找到玻尔·科学空间桌面端数据（Windows: %LOCALAPPDATA%\\com.bohrium.scix；macOS: ~/Library/Application Support/ 下 com.bohrium.scix 或「玻尔·科学空间」目录）。请安装并登录后重试，或改用「粘贴 brmToken / Cookie」方式"
                         : found.reason === "expired"
                           ? "桌面端的 brmToken 已过期，请打开桌面端重新登录后重试"
                           : found.reason === "not-signed-in"
@@ -208,33 +201,8 @@ function makeBohr() {
           },
         },
         {
-          // 浏览器登录（code 模式）：magpie 打开 bohrium.com，并在对话框里给出一个
-          // 输入框——用户登录后 F12 复制 Cookie 行（或 brmToken）粘贴进去，magpie
-          // 把粘贴内容作为 code 传进 callback(code)。不起本地 127.0.0.1 服务，
-          // 所以 magpie 跑在无头 VPS / Docker、用户远程打开面板时也能完成登录。
-          //
-          // opened: true 告诉 magpie「页面不用你打开」：magpie web 的自动开标签页是
-          // 两次接口往返之后才 window.open，浏览器常把它当弹窗拦截，界面就会换成
-          // 「你的浏览器阻止了登录页的打开…请点『重新打开』」——而「重新打开」调的是
-          // 服务端 /api/open，无头 VPS 上必然没反应。不如不依赖弹窗：界面固定显示
-          // 下面的说明 + 链接（带复制按钮）+ 输入框，用户手动新开标签页即可。
-          type: "oauth",
-          label: "浏览器登录 bohrium.com（无桌面端时用）",
-          async authorize() {
-            return {
-              url: LOGIN_PAGE_URL,
-              instructions: BROWSER_GUIDE,
-              method: "code",
-              opened: true,
-              async callback(code, { signal: cbSignal } = {}) {
-                return await loginWithPastedCookie(code, { signal: cbSignal })
-              },
-            }
-          },
-        },
-        {
           type: "api",
-          label: "粘贴 brmToken / Cookie（兜底）",
+          label: "粘贴 brmToken / Cookie（浏览器登录后复制）",
           placeholder: "brmToken=eyJ…（或整行 Cookie 头）",
           // magpie 只会把 prompts 里声明过的字段放进 inputs。没有 prompts 时 authorize 收到的是空对象，
           // 粘贴登录必然报「没有找到 brmToken」（与粘贴的内容无关）。
@@ -242,7 +210,7 @@ function makeBohr() {
             {
               type: "text",
               key: "key",
-              message: "粘贴 brmToken / Cookie（兜底）",
+              message: PASTE_GUIDE,
               placeholder: "brmToken=eyJ…（或整行 Cookie 头）",
             },
           ],

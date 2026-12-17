@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.10（2026-12-17）
+
+- **删掉与「粘贴 brmToken / Cookie」重复的「浏览器登录」oauth 方法**：0.2.6–0.2.9 把「浏览器登录」改成了弹框粘贴 Cookie，和原有的粘贴方法功能完全一样（用户指正「搞得有点多余」）。现在只留两种登录方式：**玻尔桌面端（本机自动读取）** 和 **粘贴 brmToken / Cookie（浏览器登录 bohrium.com 后 F12 复制 Cookie 行）**。
+- 粘贴方法的提示里写明取 Cookie 的三步（登录 bohrium.com → F12 → Network → 任意请求 → Request Headers 复制 `Cookie:` 行或 `brmToken` 值）。
+- 说明为什么没有「一键自动浏览器登录」：bohrium 登录只种 HttpOnly cookie（JS 读不到）、无 OAuth 回调/设备码，手机验证码入口还有腾讯滑块验证码；无头 VPS 上的 magpie 拿不到用户浏览器的 cookie。
+- 保留 `lib/browser-login.mjs` 的 `verifyJwt`（桌面端/粘贴两处共用的活性校验）与既有单测；`browserLoginFlow` / `loginWithPastedCookie` 不再被 index.mjs 引用。
+
 ## 0.2.9（2026-12-17）
 
 - **浏览器登录不再依赖 magpie 自动开标签页**：magpie web 的自动打开是两次接口往返后 `window.open`，浏览器常按弹窗拦截 → 界面换成「你的浏览器阻止了登录页的打开…点『重新打开』」，而「重新打开」在无头 VPS 上必然没反应。现在 authorize 返回 `opened: true`（告知 magpie 不用打开页面），对话框固定显示说明 + 链接（带复制按钮）+ 输入框；说明写成三步：① 复制链接到新标签页打开并登录 ② F12 复制 Cookie 行 ③ 粘到输入框点「完成登录」。

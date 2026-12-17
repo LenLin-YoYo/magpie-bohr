@@ -8,13 +8,14 @@
 
 玻尔桌面端（SciMaster 科研助手）的模型通道是云上 Sigma LLM 网关，接受普通用户登录态（brmToken JWT）鉴权、标准 OpenAI chat completions 协议。本插件以该通道为上游，提供 7 个桌面端目录模型（DeepSeek V4 Pro / V4.1 Flash、GLM-5.3-Flash / 5.4、Kimi K3 / K3.1 Pro、Qwen4-Max，上下文 1M+）。
 
-## 登录方式（三选一）
+## 登录方式（二选一）
 
 | 方式 | 适用 | 说明 |
 |---|---|---|
 | **玻尔桌面端（推荐）** | 本机装有玻尔·科学空间（Windows / macOS）且已登录 | 自动从桌面端本地凭据读取 brmToken，零操作 |
-| **浏览器登录** | 无桌面端 / 远程 magpie | magpie 打开 bohrium.com → 登录后 F12 复制 Cookie 行（或 brmToken）粘贴进 magpie 的输入框 → 提交完成（不依赖本机 127.0.0.1，无头 VPS / Docker 也能用） |
-| **粘贴 brmToken** | 兜底 | 直接粘贴 JWT 或整行 Cookie 请求头 |
+| **粘贴 brmToken / Cookie** | 无桌面端 / 远程 magpie | 自己浏览器登录 bohrium.com → F12 → Network → 任意请求 → Request Headers 复制 `Cookie:` 整行（或只复制 `brmToken` 值）→ 粘贴进 magpie 的输入框 |
+
+> 为什么没有「点一下自动浏览器登录」：bohrium.com 登录成功后只给 `.bohrium.com` 种一个 **HttpOnly** cookie（页面 JS 读不到），没有 OAuth 回调或设备码可接；它的手机验证码登录入口还有腾讯滑块验证码。magpie 跑在无头 VPS 上时，浏览器和 VPS 不在一台机器，拿不到那个 cookie，只能登录后复制一次。
 
 brmToken 是 180 天有效的 RS256 JWT（登录后种在 `.bohrium.com` 域），过期后重新走一遍登录即可。
 

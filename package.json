@@ -1,6 +1,6 @@
 {
   "name": "magpie-bohr",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "OpenCode provider plugin: Bohrium SciX (玻尔·科学空间) models for magpie — DeepSeek/GLM/Kimi/Qwen research models via the Sigma LLM gateway with browser-captured login JWT, photon balance reporting. 玻尔（常被误写为波尔）/ Bohrium / bohrium.com / SciMaster",
   "type": "module",
   "main": "./index.mjs",
@@ -49,8 +49,8 @@
     "icon": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%227%22%20fill%3D%22%230f1b3d%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%229%22%20fill%3D%22none%22%20stroke%3D%22%236ea8fe%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2216%22%20rx%3D%229%22%20ry%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%236ea8fe%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%222.5%22%20fill%3D%22%23ffd66e%22%2F%3E%3C%2Fsvg%3E",
     "maxConcurrency": 1,
     "summary": {
-      "en": "Bohrium SciX (玻尔·科学空间, DP Technology's first-party AI-for-science platform) in magpie: DeepSeek V4/GLM-5/Kimi K3/Qwen4 via the Sigma LLM gateway with your Bohrium login — auto-read from the desktop app, a browser sign-in flow, or a pasted token; photon balance in usage; daily-task check-in.",
-      "zh": "把玻尔·科学空间（DP Technology 官方 AI for Science 平台）接入 magpie：DeepSeek V4 / GLM-5 / Kimi K3 / Qwen4 走 Sigma LLM 网关，用玻尔账号登录态——桌面端自动读取、浏览器登录回流、粘贴 Token 三种方式；用量页显示光子余额；签到钩子领取每日任务。"
+      "en": "Bohrium SciX (玻尔·科学空间, DP Technology's first-party AI-for-science platform) in magpie: DeepSeek V4/GLM-5/Kimi K3/Qwen4 via the Sigma LLM gateway with your Bohrium login — auto-read from the desktop app, or pasted brmToken / Cookie; photon balance in usage; daily-task check-in.",
+      "zh": "把玻尔·科学空间（DP Technology 官方 AI for Science 平台）接入 magpie：DeepSeek V4 / GLM-5 / Kimi K3 / Qwen4 走 Sigma LLM 网关，用玻尔账号登录态——桌面端自动读取、粘贴 brmToken / Cookie 两种方式；用量页显示光子余额；签到钩子领取每日任务。"
     }
   }
 }

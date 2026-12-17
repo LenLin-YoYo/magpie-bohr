@@ -51,18 +51,6 @@ test("browserLoginFlow 提交过期 JWT 即时页面报错（不打真网）", a
 
 // ---- code 模式（「浏览器登录」默认走这条；不起本地 127.0.0.1 服务，远程/无头也能用）----
 
-test("浏览器登录 code 模式：authorize 返回 method=code + bohrium.com 地址", async () => {
-  const mod = await import("../index.mjs")
-  const plugin = await mod.BohrPlugin()
-  const browser = plugin.auth.methods.find((m) => m.type === "oauth" && /浏览器登录/.test(m.label))
-  assert.ok(browser, "应有「浏览器登录」oauth 方式")
-  const r = await browser.authorize({})
-  assert.equal(r.method, "code")
-  assert.equal(r.url, "https://www.bohrium.com/")
-  assert.equal(r.opened, true, "opened:true 让 magpie 不尝试 window.open（远程 web 会被弹窗拦截）")
-  assert.equal(typeof r.callback, "function")
-})
-
 test("loginWithPastedCookie：非 JWT 内容直接失败（不打网）", async () => {
   const r = await loginWithPastedCookie("hello world")
   assert.equal(r.type, "failed")
