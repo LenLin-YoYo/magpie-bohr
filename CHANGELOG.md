@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.8（2026-12-17）
+
+- **修「整行 `Cookie:` 粘贴解析不了」**：DevTools Request Headers 里整行复制出来的 `Cookie: brmToken=…` 带 `Cookie: ` 前缀，旧 `parsePastedJwt` 把 `Cookie: brmToken` 当 cookie 名 → 当 Cookie 里没有 `sso-brmToken` 时直接判「没有找到 brmToken」。现在会去掉 `Cookie:` 前缀/引号，并支持 `brmToken: <jwt>` 写法。
+- **浏览器登录说明再调整**：明确写「新标签页没自动弹出就手动开一个访问 https://www.bohrium.com/；不要点『重新打开 / Open again』——远程 web 模式下它调的是服务端 `/api/open`，无头服务器上不会有反应（magpie web 自身的 bug）」。
+
 ## 0.2.7（2026-12-17）
 
 - **浏览器登录提示文案不再假定 magpie 已打开页面**：magpie web 的 `window.open` 在两次接口往返后可能被浏览器弹窗拦截（且「Open again」在远程/web 模式下走的是服务端 `/api/open`，无头 VPS 上会静默无反应）。说明改为「请在新标签页打开 bohrium.com 并登录（上方链接可复制；若弹窗被拦截请手动新开标签页）」，并标注把 Cookie 粘到 Code 输入框后点 Finish sign-in。

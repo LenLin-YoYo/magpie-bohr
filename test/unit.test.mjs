@@ -204,6 +204,11 @@ test("parsePastedJwt 从 cookie 对和整行 Cookie 头抠 brmToken", () => {
   assert.equal(parsePastedJwt(`sso-brmToken=${goodJwt}`), goodJwt)
   // brmToken 优先于 sso
   assert.equal(parsePastedJwt(`sso-brmToken=${expiredJwt}; brmToken=${goodJwt}`), goodJwt)
+  // DevTools 复制整行常带 "Cookie: " 前缀 / 只有 brmToken：也要能解析
+  assert.equal(parsePastedJwt(`Cookie: brmToken=${goodJwt}`), goodJwt)
+  assert.equal(parsePastedJwt(`cookie: brmToken=${goodJwt}; other=1`), goodJwt)
+  assert.equal(parsePastedJwt(`"brmToken=${goodJwt}"`), goodJwt)
+  assert.equal(parsePastedJwt(`brmToken: ${goodJwt}`), goodJwt)
 })
 
 test("parsePastedJwt 拒绝非 JWT 形状", () => {
